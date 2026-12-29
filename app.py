@@ -14,6 +14,9 @@ def get_data(symbol="GC=F", period="5d", interval="15m"):
     df = yf.download(symbol, period=period, interval=interval, progress=False)
     if df.empty:
         return None
+    # Flatten multi-index columns if present
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.get_level_values(0)
     return df.dropna()
 
 def analyze(df):
@@ -21,14 +24,16 @@ def analyze(df):
         return {"signal": "HOLD", "reason": "Not enough data", "price": 0, "sl": 0, "tp": 0, "rsi": 0}
 
     close = df["Close"]
+    if isinstance(close, pd.DataFrame):
+        close = close.iloc[:, 0]
     price = float(close.iloc[-1])
-    sma_fast = close.rolling(8).mean().iloc[-1]
-    sma_slow = close.rolling(21).mean().iloc[-1]
-    sma_trend = close.rolling(50).mean().iloc[-1]
-    rsi = ta.momentum.RSIIndicator(close, window=14).rsi().iloc[-1]
-    atr = ta.volatility.AverageTrueRange(df["High"], df["Low"], close, window=14).average_true_range().iloc[-1]
-    resistance = close.rolling(30).max().iloc[-1]
-    support = close.rolling(30).min().iloc[-1]
+    sma_fast = float(close.rolling(8).mean().iloc[-1])
+    sma_slow = float(close.rolling(21).mean().iloc[-1])
+    sma_trend = float(close.rolling(50).mean().iloc[-1])
+    rsi = float(ta.momentum.RSIIndicator(close, window=14).rsi().iloc[-1])
+    atr = float(ta.volatility.AverageTrueRange(df["High"], df["Low"], close, window=14).average_true_range().iloc[-1])
+    resistance = float(close.rolling(30).max().iloc[-1])
+    support = float(close.rolling(30).min().iloc[-1])
 
     signal = "HOLD"
     reasons = []
